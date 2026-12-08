@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생태 교육 콘텐츠 5대 분류 활동</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard / Noto Sans KR & Jua (친근한 제목용) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas for saving result as image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f7f2;
+            background-image: radial-gradient(#dce7d5 1px, transparent 1px);
+            background-size: 24px 24px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-title {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #eef3eb;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #b5c9ab;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8fae82;
+        }
+
+        /* 카드 드래그 및 선택 애니메이션 */
+        .eco-card {
+            transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+            touch-action: none; /* 터치 드래그 시 브라우저 스크롤 방지 */
+        }
+        .eco-card:hover {
+            transform: translateY(-2px);
+        }
+        .eco-card.dragging {
+            opacity: 0.45;
+            transform: scale(0.96);
+        }
+        .eco-card.selected-card {
+            ring: 3px;
+            border-color: #16a34a;
+            background-color: #f0fdf4;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+            transform: translateY(-3px) scale(1.02);
+        }
+
+        /* 드롭존 하이라이트 */
+        .drop-zone {
+            transition: all 0.2s ease;
+        }
+        .drop-zone.drag-over {
+            border-color: #16a34a !important;
+            background-color: #ecfdf5 !important;
+            transform: scale(1.01);
+            box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.15);
+        }
+        .drop-zone.ready-to-receive {
+            border-style: dashed;
+            border-color: #22c55e;
+            animation: pulseBorder 1.8s infinite;
+        }
+
+        @keyframes pulseBorder {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.2); }
+            50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.12); }
+        }
+
+        /* 터치 드래그 시 떠다니는 고스트 카드 */
+        #touch-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%) rotate(3deg) scale(1.05);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            opacity: 0.92;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-200 shrink-0">
+                    <i data-lucide="sprout" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-title text-xl sm:text-2xl text-emerald-950 tracking-wide">생태 교육 콘텐츠 분류 탐험대</h1>
+                    <p class="text-xs text-emerald-700 hidden sm:block">19가지 자료를 공통점끼리 5묶음으로 나누고, 각 묶음의 이름을 지어보세요!</p>
+                </div>
+            </div>
+
+            <!-- 중앙 탭 전환 메뉴 (활동하기 / 관리자 보기) -->
+            <nav class="flex items-center bg-emerald-50/90 p-1 rounded-2xl border border-emerald-200/80 order-3 lg:order-2 w-full lg:w-auto justify-center">
+                <button id="tab-activity" onclick="switchTab('activity')"
+                        class="flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-emerald-600 text-white shadow-xs">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>활동하기 (분류 활동)</span>
+                </button>
+                <button id="tab-admin" onclick="switchTab('admin')"
+                        class="flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-emerald-800 hover:bg-emerald-100/70">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <span>관리자 보기 (제출 결과)</span>
+                    <span id="admin-badge-count" class="ml-0.5 px-1.5 py-0.2 text-[11px] rounded-full bg-amber-500 text-white font-bold">0</span>
+                </button>
+            </nav>
+
+            <!-- 우측 참가자 배지 및 도구 버튼 -->
+            <div class="flex items-center gap-2 ml-auto lg:ml-0 order-2 lg:order-3">
+                <button onclick="openParticipantModal()" title="참가자 이름 변경"
+                        class="bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm text-teal-900 font-semibold transition">
+                    <i data-lucide="user-check" class="w-4 h-4 text-teal-600"></i>
+                    <span id="header-participant-name" class="max-w-[110px] truncate">참가자 미입력</span>
+                    <i data-lucide="pencil" class="w-3 h-3 text-teal-500"></i>
+                </button>
+                <div id="activity-header-controls" class="flex items-center gap-1.5">
+                    <div class="hidden sm:flex bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl items-center gap-1.5 text-xs">
+                        <span class="text-emerald-700 font-medium">진행:</span>
+                        <span id="progress-count" class="font-bold text-emerald-800">0 / 19</span>
+                    </div>
+                    <button onclick="openResetConfirm()" title="처음부터 다시하기" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-medium flex items-center gap-1 transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- [뷰 1] 학생 분류 활동 영역 -->
+    <div id="view-activity" class="flex-1 flex flex-col">
+        <!-- 안내 배너 (선택 모드 안내) -->
+        <div id="helper-banner" class="bg-emerald-600 text-white text-xs sm:text-sm py-2 px-4 text-center transition-all">
+            <span id="helper-text">💡 카드를 <strong>드래그</strong>하여 아래 5개 구획으로 옮기거나, 카드를 <strong>클릭(터치)</strong>한 뒤 원하는 구획을 눌러 이동시킬 수 있어요!</span>
+        </div>
+
+        <!-- 메인 작업 영역 -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+            <!-- 1. 미분류 자료 카드 보관함 (Pool) -->
+            <section class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-100/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-emerald-500 rounded-full"></span>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-800">분류할 생태 교육 자료 목록</h2>
+                        <span id="pool-badge" class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">19개 남음</span>
+                    </div>
+                    <p class="text-xs text-slate-500">분류된 카드를 클릭하거나 이 영역으로 드래그하면 다시 꺼낼 수 있습니다.</p>
+                </div>
+
+                <!-- 미분류 카드 드롭존 -->
+                <div id="pool-zone" data-zone="pool"
+                     class="drop-zone min-h-[116px] p-3 sm:p-4 rounded-2xl bg-[#f8faf7] border-2 border-dashed border-emerald-200 flex flex-wrap gap-2.5 sm:gap-3 items-center content-start transition-all">
+                    <!-- 카드들이 JS로 동적 렌더링됨 -->
+                </div>
+            </section>
+
+            <!-- 2. 5개 분류 구획 그리드 -->
+            <section>
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-amber-500 rounded-full"></span>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-800">다섯 종류로 묶어 분류하기 & 콘텐츠 이름 추측하기</h2>
+                    </div>
+                    <span class="text-xs text-slate-500 hidden sm:inline">각 구획 상단 칸에 묶음의 이름을 직접 입력해 주세요.</span>
+                </div>
+
+                <div id="buckets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                    <!-- 5개의 구획이 JS로 동적 생성됨 -->
+                </div>
+            </section>
+
+            <!-- 3. 하단 제출 영역 -->
+            <section class="pt-2 pb-10 flex flex-col items-center justify-center gap-3">
+                <div id="validation-hint" class="text-xs sm:text-sm text-slate-600 bg-white/80 px-4 py-2 rounded-full border border-slate-200 shadow-sm">
+                    모든 카드(19개)를 분류하고, 5개 구획의 이름을 모두 입력하면 제출할 수 있어요!
+                </div>
+                <button id="submit-btn" onclick="handleSubmit()"
+                        class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-base sm:text-lg shadow-lg shadow-emerald-600/25 hover:shadow-emerald-600/40 transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2.5">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                    <span>분류 결과 제출하기</span>
+                </button>
+            </section>
+        </main>
+    </div>
+
+    <!-- [뷰 2] 관리자 제출 결과 대시보드 영역 -->
+    <div id="view-admin" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- 관리자 상단 컨트롤 바 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-100 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-title text-xl sm:text-2xl text-slate-800">참가자 제출 결과 현황</h2>
+                        <span id="admin-total-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">총 0건</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500">학생(모둠)들이 제출한 5대 분류 결과와 추측한 콘텐츠 이름을 실시간으로 확인합니다.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                <div class="relative flex-1 sm:flex-initial">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="admin-search-input" oninput="renderAdminDashboard()" placeholder="참가자 또는 묶음 이름 검색..."
+                           class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                </div>
+                <button onclick="exportSubmissionsCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>엑셀(CSV) 다운로드</span>
+                </button>
+                <button onclick="openAdminClearModal()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>전체 초기화</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 제출 목록 그리드 -->
+        <div id="admin-submissions-list" class="grid grid-cols-1 gap-4 pb-10">
+            <!-- 실시간 제출 카드들이 여기에 렌더링됩니다 -->
+        </div>
+    </div>
+
+    <!-- 웹 실행 시 참가자 이름 입력 시작 모달 -->
+    <div id="participant-modal" class="fixed inset-0 z-50 bg-emerald-950/60 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-emerald-100 transform transition-all">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mb-5 shadow-lg shadow-emerald-200">
+                <i data-lucide="sprout" class="w-8 h-8"></i>
+            </div>
+            <h2 class="font-title text-2xl sm:text-3xl text-emerald-950 mb-1.5">생태 교육 콘텐츠 탐험대</h2>
+            <p class="text-sm text-slate-600 mb-6">활동을 시작하기 전에 참가자 이름 또는 모둠 이름을 입력해 주세요.</p>
+
+            <form onsubmit="confirmParticipantName(event)" class="space-y-4">
+                <div>
+                    <label for="participant-input" class="block text-xs font-bold text-emerald-800 mb-1.5">참가자 이름 / 모둠명</label>
+                    <input type="text" id="participant-input" required maxlength="30"
+                           placeholder="예: 5학년 2반 김하늘 / 푸른숲 모둠"
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-emerald-200 focus:border-emerald-500 focus:outline-none text-base font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 transition">
+                </div>
+                <button type="submit"
+                        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <span>탐험 시작하기</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 알림 토스트 / 경고 메시지 박스 (alert() 대체) -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div id="toast-content" class="bg-slate-900/95 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium backdrop-blur-sm border border-slate-700">
+            <i id="toast-icon" data-lucide="info" class="w-5 h-5 text-amber-400 shrink-0"></i>
+            <span id="toast-message">안내 메시지</span>
+        </div>
+    </div>
+
+    <!-- 활동 초기화 확인 모달 (confirm() 대체) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 transform transition-all">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">처음부터 다시 할까요?</h3>
+            <p class="text-sm text-slate-600 mb-6">분류한 모든 카드와 작성한 묶음 이름이 초기화됩니다.</p>
+            <div class="flex gap-2.5">
+                <button onclick="closeResetConfirm()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">취소</button>
+                <button onclick="confirmReset()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition">초기화하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 관리자 전체 데이터 삭제 확인 모달 -->
+    <div id="admin-clear-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">제출된 모든 결과를 삭제할까요?</h3>
+            <p class="text-sm text-slate-600 mb-6">저장된 모든 참가자의 제출 내역이 영구적으로 삭제됩니다.</p>
+            <div class="flex gap-2.5">
+                <button onclick="closeAdminClearModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">취소</button>
+                <button onclick="confirmAdminClearAll()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">전체 삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 결과 요약 모달 -->
+    <div id="result-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full my-auto shadow-2xl border border-emerald-100 overflow-hidden flex flex-col max-h-[92vh]">
+            <!-- 모달 상단 -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-4 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="award" class="w-7 h-7 text-amber-300"></i>
+                    <div>
+                        <h3 class="font-title text-xl sm:text-2xl tracking-wide">제출 완료! 나의 생태 교육 콘텐츠 분류 결과</h3>
+                        <p class="text-xs text-emerald-100">분류 결과가 정상적으로 제출되어 관리자 화면에 등록되었습니다.</p>
+                    </div>
+                </div>
+                <button onclick="closeResultModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 캡처 대상 결과 본문 영역 -->
+            <div id="result-capture-area" class="p-5 sm:p-6 overflow-y-auto bg-[#f8faf7] space-y-4">
+                <!-- 학생 이름/날짜 표시란 -->
+                <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">참가자</span>
+                        <span id="result-participant-display" class="text-sm sm:text-base font-bold text-slate-800"></span>
+                    </div>
+                    <span id="result-date" class="text-xs text-slate-400"></span>
+                </div>
+
+                <!-- 5개 그룹 요약 카드 컨테이너 -->
+                <div id="result-groups-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <!-- JS로 결과 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 모달 하단 액션 버튼 -->
+            <div class="bg-white px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <button onclick="closeResultModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>수정 후 다시 제출</span>
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2 ml-auto">
+                    <button onclick="copyResultText()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>텍스트 복사</span>
+                    </button>
+                    <button onclick="saveResultImage()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="image-down" class="w-4 h-4"></i>
+                        <span>이미지로 저장</span>
+                    </button>
+                    <button onclick="resetFromModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>새로 시작</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK 연동 (실시간 제출 결과 저장 및 관리자 조회) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'eco-content-sorter-app';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user && db) {
+                        subscribeSubmissions();
+                    }
+                });
+
+                initAuth().catch(err => console.error("Auth init error:", err));
+            }
+        } catch (e) {
+            console.error("Firebase setup error:", e);
+        }
+
+        // 실시간 제출 목록 구독
+        function subscribeSubmissions() {
+            if (!db || !currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'eco_submissions');
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // 최신 제출순 정렬 (메모리 내 정렬)
+                list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                window.updateSubmissionsList(list);
+            }, (error) => {
+                console.error("Firestore onSnapshot error:", error);
+            });
+        }
+
+        // 제출 데이터 저장 함수 (전역 노출)
+        window.saveSubmissionToCloud = async function(payload) {
+            if (!db || !currentUser) {
+                // 오프라인/미연결 폴백 처리
+                window.addLocalFallbackSubmission(payload);
+                return;
+            }
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'eco_submissions');
+                await addDoc(colRef, {
+                    ...payload,
+                    uid: currentUser.uid,
+                    createdAtMs: Date.now()
+                });
+            } catch (err) {
+                console.error("Save error:", err);
+                window.showToast("서버 저장 중 일시적인 오류가 발생했습니다.", "alert-circle");
+            }
+        };
+
+        // 개별 제출 삭제 함수 (전역 노출)
+        window.deleteSubmissionFromCloud = async function(docId) {
+            if (!db || !currentUser) {
+                window.removeLocalFallbackSubmission(docId);
+                return;
+            }
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'eco_submissions', docId);
+                await deleteDoc(docRef);
+                window.showToast("선택한 제출 내역이 삭제되었습니다.", "trash-2");
+            } catch (err) {
+                console.error("Delete error:", err);
+                window.showToast("삭제 중 오류가 발생했습니다.", "alert-circle");
+            }
+        };
+
+        // 전체 제출 삭제 함수 (전역 노출)
+        window.clearAllSubmissionsFromCloud = async function(ids) {
+            if (!db || !currentUser) {
+                window.updateSubmissionsList([]);
+                return;
+            }
+            try {
+                for (const id of ids) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'eco_submissions', id);
+                    await deleteDoc(docRef);
+                }
+                window.showToast("모든 제출 내역이 초기화되었습니다.", "trash-2");
+            } catch (err) {
+                console.error("Clear all error:", err);
+                window.showToast("전체 삭제 중 오류가 발생했습니다.", "alert-circle");
+            }
+        };
+    </script>
+
+    <script>
+        // 1. 초기 데이터 정의 (19개의 생태 교육 자료)
+        const INITIAL_ITEMS = [
+            { id: 'item-1', label: '활동지', icon: 'file-text' },
+            { id: 'item-2', label: '워크북(학습지)', icon: 'book-open' },
+            { id: 'item-3', label: '도감(그림책)', icon: 'book-marked' },
+            { id: 'item-4', label: '미션 카드(탐구 카드)', icon: 'sparkles' },
+            { id: 'item-5', label: '루페(확대경)', icon: 'search' },
+            { id: 'item-6', label: '관찰통(곤충채집통)', icon: 'box' },
+            { id: 'item-7', label: '현미경', icon: 'microscope' },
+            { id: 'item-8', label: '표본(모형)', icon: 'bug' },
+            { id: 'item-9', label: '실험관찰 도구', icon: 'flask-conical' },
+            { id: 'item-10', label: '교육 영상(애니메이션)', icon: 'play-circle' },
+            { id: 'item-11', label: 'QR코드 콘텐츠', icon: 'qr-code' },
+            { id: 'item-12', label: '모바일 웹', icon: 'smartphone' },
+            { id: 'item-13', label: '웹 사이트', icon: 'globe' },
+            { id: 'item-14', label: '온라인 학습 자료', icon: 'laptop' },
+            { id: 'item-15', label: '학교 숲(생태 숲)', icon: 'trees' },
+            { id: 'item-16', label: '텃밭(학교 화단)', icon: 'flower-2' },
+            { id: 'item-17', label: '공원(하천, 습지)', icon: 'waves' },
+            { id: 'item-18', label: '지역의 자연환경', icon: 'mountain' },
+            { id: 'item-19', label: '자연 관찰 대상', icon: 'bird' }
+        ];
+
+        // 5개 구획의 테마 색상 설정
+        const BUCKET_THEMES = [
+            { id: 'bucket-1', num: 1, accent: 'emerald', headerBg: 'bg-emerald-50', border: 'border-emerald-200', badgeBg: 'bg-emerald-600', text: 'text-emerald-900', ring: 'focus:ring-emerald-400' },
+            { id: 'bucket-2', num: 2, accent: 'amber', headerBg: 'bg-amber-50', border: 'border-amber-200', badgeBg: 'bg-amber-500', text: 'text-amber-900', ring: 'focus:ring-amber-400' },
+            { id: 'bucket-3', num: 3, accent: 'sky', headerBg: 'bg-sky-50', border: 'border-sky-200', badgeBg: 'bg-sky-600', text: 'text-sky-900', ring: 'focus:ring-sky-400' },
+            { id: 'bucket-4', num: 4, accent: 'teal', headerBg: 'bg-teal-50', border: 'border-teal-200', badgeBg: 'bg-teal-600', text: 'text-teal-900', ring: 'focus:ring-teal-400' },
+            { id: 'bucket-5', num: 5, accent: 'lime', headerBg: 'bg-lime-50', border: 'border-lime-300', badgeBg: 'bg-lime-600', text: 'text-lime-900', ring: 'focus:ring-lime-400' }
+        ];
+
+        // 애플리케이션 상태
+        let state = {
+            participantName: '',
+            activeTab: 'activity', // 'activity' | 'admin'
+            submissions: [], // 실시간 제출 결과 목록
+            expandedSubmissionIds: new Set(),
+            items: [], // { id, label, icon, location: 'pool' | 'bucket-1' ... 'bucket-5' }
+            bucketNames: {
+                'bucket-1': '',
+                'bucket-2': '',
+                'bucket-3': '',
+                'bucket-4': '',
+                'bucket-5': ''
+            },
+            selectedCardId: null // 클릭-이동 방식을 위한 현재 선택된 카드 ID
+        };
+
+        // 참가자 이름 입력 모달 제어
+        function openParticipantModal() {
+            const modal = document.getElementById('participant-modal');
+            const input = document.getElementById('participant-input');
+            input.value = state.participantName;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function confirmParticipantName(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('participant-input');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('참가자 이름 또는 모둠명을 입력해 주세요!', 'alert-circle');
+                input.focus();
+                return;
+            }
+            state.participantName = name;
+            document.getElementById('header-participant-name').textContent = name;
+
+            const modal = document.getElementById('participant-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            showToast(`환영합니다, ${name}님! 자료 분류를 시작해 보세요.`, 'sparkles');
+        }
+
+        // 상단 탭 전환 (활동하기 <-> 관리자 보기)
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const activityView = document.getElementById('view-activity');
+            const adminView = document.getElementById('view-admin');
+            const activityControls = document.getElementById('activity-header-controls');
+            const tabActivityBtn = document.getElementById('tab-activity');
+            const tabAdminBtn = document.getElementById('tab-admin');
+
+            if (tabName === 'activity') {
+                activityView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                activityControls.classList.remove('hidden');
+                activityControls.classList.add('flex');
+
+                tabActivityBtn.className = 'flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-emerald-600 text-white shadow-xs';
+                tabAdminBtn.className = 'flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-emerald-800 hover:bg-emerald-100/70';
+            } else {
+                activityView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                activityControls.classList.add('hidden');
+                activityControls.classList.remove('flex');
+
+                tabAdminBtn.className = 'flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-emerald-600 text-white shadow-xs';
+                tabActivityBtn.className = 'flex-1 lg:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-emerald-800 hover:bg-emerald-100/70';
+
+                renderAdminDashboard();
+            }
+            lucide.createIcons();
+        }
+        // 9. 제출 검증, 클라우드 저장 및 결과 모달 표시
+        async function handleSubmit() {
+            if (!state.participantName.trim()) {
+                openParticipantModal();
+                showToast('먼저 참가자 이름을 입력해 주세요!', 'user-check');
+                return;
+            }
+
+            const unassigned = state.items.filter(i => i.location === 'pool');
+            if (unassigned.length > 0) {
+                showToast(`아직 분류하지 않은 카드가 ${unassigned.length}개 남아 있어요!`, 'alert-circle');
+                document.getElementById('pool-zone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            // 빈 구획 확인
+            for (const theme of BUCKET_THEMES) {
+                const count = state.items.filter(i => i.location === theme.id).length;
+                if (count === 0) {
+                    showToast(`묶음 ${theme.num} 구획이 비어 있어요. 다섯 종류로 모두 나누어 주세요!`, 'alert-circle');
+                    document.getElementById(theme.id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
+
+            // 이름 입력칸 확인
+            for (const theme of BUCKET_THEMES) {
+                if (state.bucketNames[theme.id].trim() === '') {
+                    showToast(`묶음 ${theme.num}의 '콘텐츠 종류 이름'을 추측해서 입력해 주세요!`, 'edit-3');
+                    const inputEl = document.getElementById(`input-${theme.id}`);
+                    inputEl.focus();
+                    inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
+
+            // 제출 데이터 구성
+            const now = new Date();
+            const submittedAtStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const groupsData = BUCKET_THEMES.map(theme => ({
+                bucketNum: theme.num,
+                bucketId: theme.id,
+                groupName: state.bucketNames[theme.id].trim(),
+                items: state.items.filter(i => i.location === theme.id).map(i => i.label)
+            }));
+
+            const submissionPayload = {
+                participantName: state.participantName.trim(),
+                submittedAt: submittedAtStr,
+                groups: groupsData
+            };
+
+            // 실시간 데이터베이스 저장
+            if (typeof window.saveSubmissionToCloud === 'function') {
+                await window.saveSubmissionToCloud(submissionPayload);
+            }
+
+            showToast('분류 결과가 성공적으로 제출되었습니다!', 'check-circle-2');
+            openResultModal(submittedAtStr);
+        }
+
+        function openResultModal(submittedAtStr) {
+            const container = document.getElementById('result-groups-container');
+            container.innerHTML = '';
+
+            document.getElementById('result-participant-display').textContent = state.participantName;
+            const now = new Date();
+            document.getElementById('result-date').textContent = submittedAtStr ||
+                `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 작성`;
+
+            BUCKET_THEMES.forEach(theme => {
+                const groupName = state.bucketNames[theme.id].trim();
+                const groupItems = state.items.filter(i => i.location === theme.id);
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border-2 ${theme.border} overflow-hidden shadow-2xs flex flex-col`;
+                card.innerHTML = `
+                    <div class="${theme.headerBg} px-4 py-3 border-b ${theme.border} flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-6 h-6 rounded-full ${theme.badgeBg} text-white text-xs font-bold flex items-center justify-center shrink-0">${theme.num}</span>
+                            <h4 class="font-bold text-base ${theme.text} truncate">${escapeHtml(groupName)}</h4>
+                        </div>
+                        <span class="text-xs font-semibold bg-white/90 text-slate-600 px-2 py-0.5 rounded-full shrink-0">${groupItems.length}개</span>
+                    </div>
+                    <div class="p-3.5 flex flex-wrap gap-1.5">
+                        ${groupItems.map(item => `
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700">
+                                <i data-lucide="${item.icon}" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                ${item.label}
+                            </span>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            const modal = document.getElementById('result-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        // 2. 앱 초기화 및 카드/구획 렌더링
+        function initApp() {
+            state.items = INITIAL_ITEMS.map(item => ({
+                ...item,
+                location: 'pool'
+            }));
+            state.bucketNames = {
+                'bucket-1': '',
+                'bucket-2': '',
+                'bucket-3': '',
+                'bucket-4': '',
+                'bucket-5': ''
+            };
+            state.selectedCardId = null;
+
+            renderAll();
+        }
+
+        function renderAll() {
+            renderPool();
+            renderBuckets();
+            updateProgressUI();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        // 카드 DOM 생성 헬퍼
+        function createCardElement(item) {
+            const isSelected = state.selectedCardId === item.id;
+            const card = document.createElement('div');
+            card.id = item.id;
+            card.draggable = true;
+            card.className = `eco-card cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-white border-2 ${
+                isSelected ? 'selected-card border-emerald-500' : 'border-emerald-200/90 hover:border-emerald-400'
+            } shadow-2xs flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 select-none`;
+
+            card.innerHTML = `
+                <i data-lucide="${item.icon}" class="w-4 h-4 text-emerald-600 shrink-0 pointer-events-none"></i>
+                <span class="pointer-events-none">${escapeHtml(item.label)}</span>
+            `;
+
+            // 마우스 드래그 이벤트
+            card.addEventListener('dragstart', (e) => {
+                state.selectedCardId = null;
+                card.classList.remove('selected-card');
+                card.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', item.id);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+            });
+
+            // 클릭-이동 이벤트
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.selectedCardId === item.id) {
+                    state.selectedCardId = null;
+                } else {
+                    state.selectedCardId = item.id;
+                }
+                renderAll();
+                updateHelperBanner();
+            });
+
+            // 모바일/태블릿 터치 드래그 이벤트
+            setupTouchDrag(card, item);
+
+            return card;
+        }
+
+        // 상단 미분류 보관함 렌더링
+        function renderPool() {
+            const poolZone = document.getElementById('pool-zone');
+            if (!poolZone) return;
+
+            const poolItems = state.items.filter(i => i.location === 'pool');
+            const poolBadge = document.getElementById('pool-badge');
+            if (poolBadge) {
+                poolBadge.textContent = `${poolItems.length}개 남음`;
+            }
+
+            poolZone.innerHTML = '';
+            if (poolItems.length === 0) {
+                poolZone.innerHTML = `
+                    <div class="w-full py-6 text-center text-xs sm:text-sm text-emerald-700 font-medium flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                        <span>모든 자료 카드가 아래 5개 구획에 분류되었습니다!</span>
+                    </div>
+                `;
+            } else {
+                poolItems.forEach(item => {
+                    poolZone.appendChild(createCardElement(item));
+                });
+            }
+
+            bindDropZoneEvents(poolZone, 'pool');
+        }
+
+        // 5개 분류 구획 렌더링
+        function renderBuckets() {
+            const grid = document.getElementById('buckets-grid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            BUCKET_THEMES.forEach(theme => {
+                const bucketItems = state.items.filter(i => i.location === theme.id);
+                const isReady = state.selectedCardId !== null;
+
+                const bucketWrapper = document.createElement('div');
+                bucketWrapper.id = theme.id;
+                bucketWrapper.dataset.zone = theme.id;
+                bucketWrapper.className = `drop-zone bg-white rounded-3xl border-2 ${theme.border} ${
+                    isReady ? 'ready-to-receive' : ''
+                } shadow-xs flex flex-col overflow-hidden min-h-[260px]`;
+
+                bucketWrapper.innerHTML = `
+                    <div class="${theme.headerBg} p-3.5 border-b ${theme.border} space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full ${theme.badgeBg} text-white text-xs font-bold flex items-center justify-center shrink-0">${theme.num}</span>
+                                <span class="font-bold text-sm ${theme.text}">묶음 ${theme.num}</span>
+                            </div>
+                            <span class="text-xs font-semibold bg-white/90 text-slate-600 px-2 py-0.5 rounded-full">${bucketItems.length}개</span>
+                        </div>
+                        <input type="text"
+                               id="input-${theme.id}"
+                               value="${escapeHtml(state.bucketNames[theme.id] || '')}"
+                               placeholder="이 묶음의 콘텐츠 이름 추측..."
+                               class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 ${theme.ring}">
+                    </div>
+                    <div class="bucket-body flex-1 p-3 flex flex-wrap gap-2 content-start bg-[#fcfdfb]"></div>
+                `;
+
+                const inputEl = bucketWrapper.querySelector(`#input-${theme.id}`);
+                inputEl.addEventListener('input', (e) => {
+                    state.bucketNames[theme.id] = e.target.value;
+                    updateProgressUI();
+                });
+                inputEl.addEventListener('click', (e) => e.stopPropagation());
+
+                const bodyEl = bucketWrapper.querySelector('.bucket-body');
+                if (bucketItems.length === 0) {
+                    bodyEl.innerHTML = `
+                        <div class="w-full h-full min-h-[140px] flex flex-col items-center justify-center text-center text-xs text-slate-400 p-2 pointer-events-none">
+                            <i data-lucide="folder-plus" class="w-6 h-6 mb-1 opacity-50"></i>
+                            <span>여기에 카드를 놓으세요</span>
+                        </div>
+                    `;
+                } else {
+                    bucketItems.forEach(item => {
+                        bodyEl.appendChild(createCardElement(item));
+                    });
+                }
+
+                bindDropZoneEvents(bucketWrapper, theme.id);
+                grid.appendChild(bucketWrapper);
+            });
+        }
+
+        // 드롭존(보관함 및 5개 구획) 공통 이벤트 바인딩
+        function bindDropZoneEvents(zoneEl, zoneId) {
+            zoneEl.ondragover = (e) => {
+                e.preventDefault();
+                zoneEl.classList.add('drag-over');
+            };
+            zoneEl.ondragleave = () => {
+                zoneEl.classList.remove('drag-over');
+            };
+            zoneEl.ondrop = (e) => {
+                e.preventDefault();
+                zoneEl.classList.remove('drag-over');
+                const cardId = e.dataTransfer.getData('text/plain');
+                if (cardId) {
+                    moveCardToZone(cardId, zoneId);
+                }
+            };
+            zoneEl.onclick = () => {
+                if (state.selectedCardId) {
+                    moveCardToZone(state.selectedCardId, zoneId);
+                }
+            };
+        }
+
+        // 카드 이동 및 상태 업데이트
+        function moveCardToZone(cardId, targetZoneId) {
+            const targetItem = state.items.find(i => i.id === cardId);
+            if (!targetItem) return;
+
+            targetItem.location = targetZoneId;
+            state.selectedCardId = null;
+            renderAll();
+            updateHelperBanner();
+        }
+
+        // 진행 상황 및 배너 UI 갱신
+        function updateProgressUI() {
+            const assignedCount = state.items.filter(i => i.location !== 'pool').length;
+            const progressEl = document.getElementById('progress-count');
+            if (progressEl) {
+                progressEl.textContent = `${assignedCount} / ${INITIAL_ITEMS.length}`;
+            }
+
+            const namedCount = BUCKET_THEMES.filter(t => (state.bucketNames[t.id] || '').trim().length > 0).length;
+            const hintEl = document.getElementById('validation-hint');
+            if (hintEl) {
+                if (assignedCount === INITIAL_ITEMS.length && namedCount === 5) {
+                    hintEl.innerHTML = '✅ <strong>모든 준비가 완료되었습니다!</strong> 아래 버튼을 눌러 결과를 제출해 주세요.';
+                    hintEl.className = 'text-xs sm:text-sm text-emerald-800 bg-emerald-50 px-4 py-2 rounded-full border border-emerald-300 shadow-sm';
+                } else {
+                    hintEl.innerHTML = `분류 완료: <strong>${assignedCount}/${INITIAL_ITEMS.length}개</strong> · 묶음 이름 작성: <strong>${namedCount}/5개</strong>`;
+                    hintEl.className = 'text-xs sm:text-sm text-slate-600 bg-white/80 px-4 py-2 rounded-full border border-slate-200 shadow-sm';
+                }
+            }
+        }
+
+        function updateHelperBanner() {
+            const banner = document.getElementById('helper-banner');
+            const textEl = document.getElementById('helper-text');
+            if (!banner || !textEl) return;
+
+            if (state.selectedCardId) {
+                const selectedItem = state.items.find(i => i.id === state.selectedCardId);
+                banner.className = 'bg-amber-500 text-white text-xs sm:text-sm py-2 px-4 text-center transition-all font-medium';
+                textEl.innerHTML = `✨ <strong>[${escapeHtml(selectedItem.label)}]</strong> 선택됨 — 이동할 아래 구획(또는 상단 보관함)을 눌러주세요!`;
+            } else {
+                banner.className = 'bg-emerald-600 text-white text-xs sm:text-sm py-2 px-4 text-center transition-all';
+                textEl.innerHTML = '💡 카드를 <strong>드래그</strong>하여 아래 5개 구획으로 옮기거나, 카드를 <strong>클릭(터치)</strong>한 뒤 원하는 구획을 눌러 이동시킬 수 있어요!';
+            }
+        }
+
+        // 모바일/태블릿 터치 드래그 지원
+        function setupTouchDrag(cardEl, item) {
+            let ghost = null;
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+
+            cardEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                startY = touch.clientY;
+                isDragging = false;
+            }, { passive: true });
+
+            cardEl.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                const dx = Math.abs(touch.clientX - startX);
+                const dy = Math.abs(touch.clientY - startY);
+
+                if (!isDragging && (dx > 8 || dy > 8)) {
+                    isDragging = true;
+                    cardEl.classList.add('dragging');
+                    ghost = cardEl.cloneNode(true);
+                    ghost.id = 'touch-ghost';
+                    document.body.appendChild(ghost);
+                }
+
+                if (isDragging && ghost) {
+                    e.preventDefault();
+                    ghost.style.left = `${touch.clientX}px`;
+                    ghost.style.top = `${touch.clientY}px`;
+
+                    document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const dropZone = elemBelow ? elemBelow.closest('.drop-zone') : null;
+                    if (dropZone) {
+                        dropZone.classList.add('drag-over');
+                    }
+                }
+            }, { passive: false });
+
+            cardEl.addEventListener('touchend', (e) => {
+                if (!isDragging) return;
+                cardEl.classList.remove('dragging');
+                if (ghost) {
+                    ghost.remove();
+                    ghost = null;
+                }
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+
+                const touch = e.changedTouches[0];
+                const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                const dropZone = elemBelow ? elemBelow.closest('.drop-zone') : null;
+                if (dropZone && dropZone.dataset.zone) {
+                    moveCardToZone(item.id, dropZone.dataset.zone);
+                }
+                isDragging = false;
+            });
+        }
+        // 9. 제출 검증, 클라우드 저장 및 결과 모달 표시
+        function closeResultModal() {
+            const modal = document.getElementById('result-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 10. 결과 텍스트 복사 (iframe 호환 execCommand 사용)
+        function copyResultText() {
+            const studentName = state.participantName.trim();
+            let text = `[생태 교육 콘텐츠 5대 분류 결과]\n`;
+            if (studentName) text += `참가자: ${studentName}\n`;
+            text += `----------------------------------\n`;
+
+            BUCKET_THEMES.forEach(theme => {
+                const name = state.bucketNames[theme.id].trim();
+                const items = state.items.filter(i => i.location === theme.id).map(i => i.label).join(', ');
+                text += `${theme.num}. ${name}: ${items}\n`;
+            });
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('분류 결과가 클립보드에 복사되었습니다!', 'check');
+            } catch (err) {
+                showToast('복사에 실패했습니다. 다시 시도해 주세요.', 'alert-circle');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 11. 결과 이미지 저장 (html2canvas 활용)
+        function saveResultImage() {
+            const captureEl = document.getElementById('result-capture-area');
+            showToast('결과 이미지를 생성하고 있습니다...', 'image');
+
+            html2canvas(captureEl, {
+                scale: 2,
+                backgroundColor: '#f8faf7',
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const studentName = state.participantName.trim();
+                const fileName = studentName ? `생태교육콘텐츠분류_${studentName}.png` : '생태교육콘텐츠분류_결과.png';
+                link.download = fileName;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('결과 이미지가 저장되었습니다!', 'check');
+            }).catch(() => {
+                showToast('이미지 저장 중 오류가 발생했습니다.', 'alert-circle');
+            });
+        }
+
+        // 12. 관리자 대시보드 렌더링 및 관리 기능
+        window.updateSubmissionsList = function(list) {
+            state.submissions = list;
+            document.getElementById('admin-badge-count').textContent = list.length;
+            const totalPill = document.getElementById('admin-total-pill');
+            if (totalPill) totalPill.textContent = `총 ${list.length}건`;
+            if (state.activeTab === 'admin') {
+                renderAdminDashboard();
+            }
+        };
+
+        window.addLocalFallbackSubmission = function(payload) {
+            const newEntry = {
+                id: 'local-' + Date.now(),
+                ...payload,
+                createdAtMs: Date.now()
+            };
+            window.updateSubmissionsList([newEntry, ...state.submissions]);
+        };
+
+        window.removeLocalFallbackSubmission = function(docId) {
+            const filtered = state.submissions.filter(s => s.id !== docId);
+            window.updateSubmissionsList(filtered);
+            showToast('제출 내역이 삭제되었습니다.', 'trash-2');
+        };
+
+        function toggleSubmissionDetail(id) {
+            if (state.expandedSubmissionIds.has(id)) {
+                state.expandedSubmissionIds.delete(id);
+            } else {
+                state.expandedSubmissionIds.add(id);
+            }
+            renderAdminDashboard();
+        }
+
+        function renderAdminDashboard() {
+            const container = document.getElementById('admin-submissions-list');
+            const keyword = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
+
+            const filtered = state.submissions.filter(sub => {
+                if (!keyword) return true;
+                const matchName = (sub.participantName || '').toLowerCase().includes(keyword);
+                const matchGroup = (sub.groups || []).some(g =>
+                    (g.groupName || '').toLowerCase().includes(keyword) ||
+                    (g.items || []).some(item => item.toLowerCase().includes(keyword))
+                );
+                return matchName || matchGroup;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-12 text-center border border-emerald-100 shadow-2xs">
+                        <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-700 mb-1">제출된 분류 결과가 없습니다</h3>
+                        <p class="text-sm text-slate-500">참가자들이 '활동하기' 탭에서 분류를 마치고 제출하면 이곳에 실시간으로 표시됩니다.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach((sub, idx) => {
+                const isExpanded = state.expandedSubmissionIds.has(sub.id) || idx === 0; // 최신 1건은 기본 펼침
+                const groups = sub.groups || [];
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl border border-emerald-100 shadow-xs overflow-hidden transition-all';
+                card.innerHTML = `
+                    <!-- 카드 헤더 -->
+                    <div class="px-5 py-4 bg-gradient-to-r from-emerald-50/70 to-teal-50/40 border-b border-emerald-100/80 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                                ${filtered.length - idx}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-base sm:text-lg text-slate-900">${escapeHtml(sub.participantName || '이름 없음')}</h3>
+                                    <span class="text-xs px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700 font-medium">5묶음 완료</span>
+                                </div>
+                                <p class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span>제출 시각: ${escapeHtml(sub.submittedAt || '-')}</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 요약 태그 (접혀 있을 때도 한눈에 5개 묶음명 파악 가능) -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${groups.map((g, gIdx) => {
+                                const t = BUCKET_THEMES[gIdx] || BUCKET_THEMES[0];
+                                return `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${t.headerBg} ${t.text} border ${t.border}">
+                                    ${g.bucketNum}. ${escapeHtml(g.groupName)} (${(g.items || []).length})
+                                </span>`;
+                            }).join('')}
+                        </div>
+
+                        <div class="flex items-center gap-2 ml-auto sm:ml-0">
+                            <button onclick="toggleSubmissionDetail('${sub.id}')"
+                                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center gap-1 transition">
+                                <span>${isExpanded ? '접기' : '상세 보기'}</span>
+                                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="window.deleteSubmissionFromCloud('${sub.id}')" title="이 제출 내역 삭제"
+                                    class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 상세 5구획 내역 -->
+                    <div class="${isExpanded ? 'block' : 'hidden'} p-5 bg-[#fafcf9]">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+                            ${groups.map((g, gIdx) => {
+                                const t = BUCKET_THEMES[gIdx] || BUCKET_THEMES[0];
+                                const items = g.items || [];
+                                return `
+                                    <div class="bg-white rounded-2xl border ${t.border} overflow-hidden flex flex-col">
+                                        <div class="${t.headerBg} px-3 py-2 border-b ${t.border} flex items-center justify-between gap-1">
+                                            <span class="text-xs font-bold ${t.text} truncate">${g.bucketNum}. ${escapeHtml(g.groupName)}</span>
+                                            <span class="text-[11px] font-semibold bg-white/80 px-1.5 py-0.2 rounded-full text-slate-600 shrink-0">${items.length}</span>
+                                        </div>
+                                        <div class="p-2.5 flex flex-wrap gap-1.5 content-start">
+                                            ${items.map(label => `
+                                                <span class="text-xs px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium">
+                                                    ${escapeHtml(label)}
+                                                </span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // CSV 엑셀 다운로드
+        function exportSubmissionsCSV() {
+            if (state.submissions.length === 0) {
+                showToast('다운로드할 제출 내역이 없습니다.', 'alert-circle');
+                return;
+            }
+
+            const headers = [
+                '연번', '참가자명', '제출시각',
+                '묶음1_이름', '묶음1_자료목록',
+                '묶음2_이름', '묶음2_자료목록',
+                '묶음3_이름', '묶음3_자료목록',
+                '묶음4_이름', '묶음4_자료목록',
+                '묶음5_이름', '묶음5_자료목록'
+            ];
+
+            const rows = state.submissions.map((sub, idx) => {
+                const cols = [
+                    state.submissions.length - idx,
+                    sub.participantName || '',
+                    sub.submittedAt || ''
+                ];
+                for (let i = 0; i < 5; i++) {
+                    const g = (sub.groups && sub.groups[i]) ? sub.groups[i] : { groupName: '', items: [] };
+                    cols.push(g.groupName || '');
+                    cols.push((g.items || []).join(', '));
+                }
+                return cols.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const now = new Date();
+            link.href = url;
+            link.download = `생태교육콘텐츠_분류제출결과_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('엑셀(CSV) 파일이 다운로드되었습니다!', 'file-spreadsheet');
+        }
+
+        function openAdminClearModal() {
+            if (state.submissions.length === 0) {
+                showToast('삭제할 제출 내역이 없습니다.', 'info');
+                return;
+            }
+            const modal = document.getElementById('admin-clear-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminClearModal() {
+            const modal = document.getElementById('admin-clear-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function confirmAdminClearAll() {
+            closeAdminClearModal();
+            const ids = state.submissions.map(s => s.id);
+            if (typeof window.clearAllSubmissionsFromCloud === 'function') {
+                await window.clearAllSubmissionsFromCloud(ids);
+            }
+        }
+
+        // 13. 초기화 모달 및 토스트 알림 제어
+        function openResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            closeResetConfirm();
+            initApp();
+            showToast('모든 카드와 이름이 초기화되었습니다.', 'rotate-ccw');
+        }
+
+        function resetFromModal() {
+            closeResultModal();
+            initApp();
+            showToast('새로운 분류 활동을 시작합니다!', 'sprout');
+        }
+
+        let toastTimer = null;
+        function showToast(message, iconName = 'info') {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            iconEl.setAttribute('data-lucide', iconName);
+            lucide.createIcons();
+
+            box.classList.remove('opacity-0', 'translate-y-4');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // 페이지 로드 시 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            openParticipantModal();
+        });
+    </script>
+</body>
+</html>
